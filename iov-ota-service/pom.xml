@@ -16,8 +16,14 @@
 
     <properties>
         <skipTests>false</skipTests>
-        <!-- CR-014: PAR-PROTO canonical Proto SSOT（common/fota/vagw 同 release 固定） -->
-        <par-proto.version>0.0.1-SNAPSHOT</par-proto.version>
+        <!-- CR-014: PAR-PROTO canonical Proto SSOT（common/fota/vagw 同 release）
+             CR-026 修复：改为精确 timestamp 版本，避免 0.0.1-SNAPSHOT 被上游重建后
+             同一份 IOV-OTA 代码时而可启动、时而 fail-closed。
+             本地开发用本地 install 的 SNAPSHOT 制品：mvn -Plocal-proto-snapshot ...
+             临时覆盖：-Dproto.vagw.version=0.0.1-SNAPSHOT -->
+        <proto.vehicle-common.version>0.0.1-20261202.032647-11</proto.vehicle-common.version>
+        <proto.fota.version>0.0.1-20261115.150133-4</proto.fota.version>
+        <proto.vagw.version>0.0.1-20261202.063407-3</proto.vagw.version>
     </properties>
 
     <dependencies>
@@ -79,17 +85,17 @@
         <dependency>
             <groupId>net.hwyz.iov.cloud.proto</groupId>
             <artifactId>proto-vehicle-common</artifactId>
-            <version>${par-proto.version}</version>
+            <version>${proto.vehicle-common.version}</version>
         </dependency>
         <dependency>
             <groupId>net.hwyz.iov.cloud.proto</groupId>
             <artifactId>proto-fota</artifactId>
-            <version>${par-proto.version}</version>
+            <version>${proto.fota.version}</version>
         </dependency>
         <dependency>
             <groupId>net.hwyz.iov.cloud.proto</groupId>
             <artifactId>proto-vagw</artifactId>
-            <version>${par-proto.version}</version>
+            <version>${proto.vagw.version}</version>
         </dependency>
         <dependency>
             <groupId>com.google.protobuf</groupId>
@@ -109,7 +115,40 @@
                     <skipTests>${skipTests}</skipTests>
                 </configuration>
             </plugin>
+            <!-- CR-026 修复：构建期执行与启动时同一套 PAR-PROTO fail-closed 校验（见 ParProtoManifestGate）。
+                 Dockerfile/CI 以 -DskipTests 打包，单测不会跑，本门禁不受 skipTests 影响，
+                 上游 proto 漂移在构建阶段即失败，无需先发镜像再回滚。 -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.6.3</version>
+                <executions>
+                    <execution>
+                        <id>par-proto-manifest-gate</id>
+                        <phase>process-classes</phase>
+                        <goals>
+                            <goal>java</goal>
+                        </goals>
+                        <configuration>
+                            <mainClass>net.hwyz.iov.cloud.iov.ota.service.infrastructure.proto.ParProtoManifestGate</mainClass>
+                            <classpathScope>runtime</classpathScope>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- 本地开发：使用本机 mvn install 的 0.0.1-SNAPSHOT proto 制品（不依赖 Nexus 精确 timestamp 版本） -->
+        <profile>
+            <id>local-proto-snapshot</id>
+            <properties>
+                <proto.vehicle-common.version>0.0.1-SNAPSHOT</proto.vehicle-common.version>
+                <proto.fota.version>0.0.1-SNAPSHOT</proto.fota.version>
+                <proto.vagw.version>0.0.1-SNAPSHOT</proto.vagw.version>
+            </properties>
+        </profile>
+    </profiles>
 
 </project>

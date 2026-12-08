@@ -34,6 +34,9 @@ import java.util.regex.Pattern;
  * </ol>
  * 校验通过后建立 {@link PayloadTypeRegistry}，供 FotaPayloadRouter 使用。
  *
+ * <p>同一套校验由 {@link ParProtoManifestGate} 在构建期（process-classes）复用执行，
+ * 上游 PAR-PROTO 制品漂移会在构建阶段即失败，不必等到容器启动失败并回滚。
+ *
  * @author hwyz_leo
  */
 @Slf4j
